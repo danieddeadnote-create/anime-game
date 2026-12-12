@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ночной сад и Любимый — Аниме Мини-игра</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      background: #09060d;
+      color: #f3e8ff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 12px;
+      overflow-x: hidden;
+    }
+    .game-wrapper {
+      width: 100%;
+      max-width: 920px;
+      background: #130d1d;
+      border: 2px solid #3a1d3e;
+      border-radius: 18px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.85), 0 0 25px rgba(220, 38, 38, 0.2);
+      overflow: hidden;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      background: linear-gradient(90deg, #1b1128, #261224);
+      border-bottom: 1px solid #3c1e38;
+    }
+    .sympathy-box {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .sympathy-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fda4af;
+    }
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: #0d0814;
+      border-radius: 999px;
+      border: 1px solid #581c3c;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 20%;
+      background: linear-gradient(90deg, #e11d48, #fb7185, #f43f5e);
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.7);
+    }
+    .top-controls { display: flex; gap: 8px; align-items: center; }
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #07050b;
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+    .controls-panel {
+      padding: 14px 18px;
+      background: #160f22;
+      border-top: 1px solid #351b38;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    button {
+      background: linear-gradient(180deg, #2b193d, #1d102b);
+      color: #f8fafc;
+      border: 1px solid #59295c;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    button:hover {
+      transform: translateY(-2px);
+      border-color: #fb7185;
+      box-shadow: 0 4px 14px rgba(244, 63, 94, 0.3);
+    }
+    button:active { transform: translateY(0); }
+    button.active {
+      background: linear-gradient(180deg, #9f1239, #881337);
+      border-color: #fda4af;
+      box-shadow: 0 0 14px rgba(225, 29, 72, 0.5);
+    }
+    button.danger {
+      background: linear-gradient(180deg, #3b0d16, #24070d);
+      border-color: #991b1b;
+      color: #fecaca;
+    }
+    button.danger:hover {
+      border-color: #ef4444;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);
+    }
+    button.special-room-btn {
+      background: linear-gradient(180deg, #6d28d9, #4c1d95);
+      border-color: #c4b5fd;
+      color: #fff;
+      animation: pulseGlow 1.8s infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 8px rgba(167, 139, 250, 0.4); }
+      50% { box-shadow: 0 0 18px rgba(167, 139, 250, 0.85); }
+    }
+    .status-hint { text-align: center; font-size: 12.5px; color: #c4b5fd; opacity: 0.85; }
+  </style>
+</head>
+<body>
+<div class="game-wrapper">
+  <div class="top-bar">
+    <div class="sympathy-box">
+      <div class="sympathy-header">
+        <span>❤️ Шкала симпатии</span>
+        <span id="sympathyText">20%</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="sympathyFill"></div></div>
+    </div>
+    <div class="top-controls">
+      <button id="soundBtn">🔊 Звук: ВКЛ</button>
+      <button id="resetBtn">🔄 Сначала</button>
+    </div>
+  </div>
+  <div class="canvas-container"><canvas id="gameCanvas" width="960" height="540"></canvas></div>
+  <div class="controls-panel">
+    <div class="btn-row">
+      <button id="complimentBtn">💬 Сделать комплимент</button>
+      <button id="kissBtn">💋 Поцелуй</button>
+      <button id="benchBtn">🪑 Лавочка</button>
+      <button id="jeffBtn" class="danger">🔪 Джефф</button>
+    </div>
+    <div class="btn-row">
+      <button id="locGardenBtn" class="active">🌸 Сад сакур</button>
+      <button id="locStreetBtn">🌃 Ночная улица</button>
+      <button id="locKitchenBtn">🍳 Дома на кухне</button>
+      <button id="locRoomBtn">🛏️ В комнате</button>
+      <button id="lieDownBtn" class="special-room-btn" style="display:none;">🛌 Лечь рядом с любимым</button>
+    </div>
+    <div class="status-hint" id="hintText">Нажимайте на кнопки, чтобы общаться, гулять и заполнить шкалу симпатии до 100%!</div>
+  </div>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const sympathyFill = document.getElementById('sympathyFill');
+  const sympathyText = document.getElementById('sympathyText');
+  const soundBtn = document.getElementById('soundBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const complimentBtn = document.getElementById('complimentBtn');
+  const kissBtn = document.getElementById('kissBtn');
+  const benchBtn = document.getElementById('benchBtn');
+  const jeffBtn = document.getElementById('jeffBtn');
+  const locGardenBtn = document.getElementById('locGardenBtn');
+  const locStreetBtn = document.getElementById('locStreetBtn');
+  const locKitchenBtn = document.getElementById('locKitchenBtn');
+  const locRoomBtn = document.getElementById('locRoomBtn');
+  const lieDownBtn = document.getElementById('lieDownBtn');
+  const hintText = document.getElementById('hintText');
+
+  let sympathy = 20, locationMode = 'garden', benchActive = false;
+  let jeffStage = 0, jeffVisited = false, kitchenStage = 0;
+  let roomLyingTogether = false, kissTimer = 0, time = 0, compIdx = 0;
+  let bubble1 = { text: '', timer: 0 }, bubble2 = { text: '', timer: 0 }, jeffBubble = { text: '', timer: 0 };
+
+  const petals = Array.from({ length: 42 }, () => ({
+    x: Math.random() * 960, y: Math.random() * 540, r: 3 + Math.random() * 4,
+    vx: -0.6 - Math.random() * 0.9, vy: 0.7 + Math.random() * 1.1,
+    rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 0.05
+  }));
+  let floatingHearts = [];
+  let passersby = [{ x: 1020, speed: -1.4 }, { x: -120, speed: 1.2 }];
+  const compliments = [
+    ['Твой нимб из красных лун завораживает...', 'А ты выглядишь невероятно круто, Любимый!'],
+    ['Рядом с тобой даже тёмный сад кажется уютным.', 'Ты моё самое любимое чудо в этом мире.'],
+    ['Эти красные лилии так подходят к твоему образу.', 'Спасибо, Любимый, рядом с тобой так спокойно.'],
+    ['Я всегда буду рядом и защищу тебя от чего угодно.', 'Я тебе полностью доверяю, Любимый!']
+  ];
+
+  let audioCtx = null, soundEnabled = true, currentMusicMode = 'calm', noteStep = 0, musicInterval = null;
+  function initAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function playTone(freq, duration, type = 'sine', volume = 0.06, delay = 0) {
+    if (!soundEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + duration + 0.05);
+  }
+  function playJeffChuckle() {
+    if (!soundEnabled) return;
+    initAudio();
+    const notes = new Array(520, 440, 490, 400, 460, 370);
+    notes.forEach((f, i) => {
+      playTone(f, 0.14, 'sawtooth', 0.045, i * 0.16);
+      playTone(f * 0.5, 0.14, 'triangle', 0.05, i * 0.16);
+    });
+  }
+  function startMusicLoop() {
+    if (musicInterval) clearInterval(musicInterval);
+    musicInterval = setInterval(() => {
+      if (!soundEnabled || !audioCtx || audioCtx.state !== 'running') return;
+      if (currentMusicMode === 'calm') {
+        const s = [261.63, 329.63, 392.00, 493.88, 392.00, 329.63, 293.66, 392.00];
+        playTone(s[noteStep % s.length], 0.85, 'sine', 0.045);
+      } else if (currentMusicMode === 'tense') {
+        const b = [110.00, 116.54, 110.00, 103.83, 98.00, 103.83, 110.00, 82.41];
+        playTone(b[noteStep % b.length], 0.45, 'sawtooth', 0.04);
+        if (noteStep % 2 === 0) playTone(466.16, 0.25, 'triangle', 0.025);
+      } else if (currentMusicMode === 'romantic') {
+        const r = [349.23, 440.00, 523.25, 659.25, 587.33, 523.25, 440.00, 392.00];
+        playTone(r[noteStep % r.length], 0.95, 'sine', 0.06);
+        if (noteStep % 4 === 0) playTone(174.61, 1.5, 'triangle', 0.04);
+      } else if (currentMusicMode === 'lullaby') {
+        const l = [392.00, 329.63, 261.63, 329.63, 392.00, 523.25, 493.88, 392.00];
+        playTone(l[noteStep % l.length], 1.1, 'sine', 0.055);
+      }
+      noteStep++;
+    }, 520);
+  }
+  startMusicLoop();
+  function setMusicMode(mode) { if (currentMusicMode !== mode) { currentMusicMode = mode; noteStep = 0; } }
+  function setBubbles(t1, t2, duration = 260) {
+    bubble1 = { text: t1 || '', timer: t1 ? duration : 0 };
+    bubble2 = { text: t2 || '', timer: t2 ? duration : 0 };
+  }
+  function addSympathy(amount) {
+    if (locationMode === 'sleep100') return;
+    sympathy = Math.min(100, Math.max(0, sympathy + amount));
+    sympathyFill.style.width = sympathy + '%';
+    sympathyText.textContent = sympathy + '%';
+    if (sympathy >= 100) {
+      setTimeout(() => {
+        locationMode = 'sleep100'; jeffStage = 0; benchActive = false;
+        updateLocationButtons(); setMusicMode('lullaby');
+        setBubbles('Спокойной ночи, Любимый...', 'Сладких снов, моё чудо...', 320);
+        hintText.textContent = 'Шкала симпатии достигла 100%! Герои уснули в ряд под тихую колыбельную.';
+      }, 600);
+    }
+  }
+  function spawnHearts(x, y, count = 8) {
+    for (let i = 0; i < count; i++) {
+      floatingHearts.push({
+        x: x + (Math.random() - 0.5) * 90, y: y - Math.random() * 40,
+        vy: -1 - Math.random() * 1.4, vx: (Math.random() - 0.5) * 0.8,
+        size: 10 + Math.random() * 8, alpha: 1
+      });
+    }
+  }
+  function updateLocationButtons() {
+    [locGardenBtn, locStreetBtn, locKitchenBtn, locRoomBtn].forEach(b => b.classList.remove('active'));
+    if (locationMode === 'garden') locGardenBtn.classList.add('active');
+    if (locationMode === 'street') locStreetBtn.classList.add('active');
+    if (locationMode === 'kitchen') locKitchenBtn.classList.add('active');
+    if (locationMode === 'room') locRoomBtn.classList.add('active');
+    lieDownBtn.style.display = (locationMode === 'room') ? 'inline-block' : 'none';
+  }
+
+  soundBtn.addEventListener('click', () => {
+    initAudio(); soundEnabled = !soundEnabled;
+    soundBtn.textContent = soundEnabled ? '🔊 Звук: ВКЛ' : '🔇 Звук: ВЫКЛ';
+  });
+  resetBtn.addEventListener('click', () => {
+    initAudio(); sympathy = 20; sympathyFill.style.width = '20%'; sympathyText.textContent = '20%';
+    locationMode = 'garden'; benchActive = false; jeffStage = 0; kitchenStage = 0;
+    roomLyingTogether = false; kissTimer = 0; jeffBubble.timer = 0;
+    setBubbles('', ''); updateLocationButtons(); setMusicMode('calm');
+    hintText.textContent = 'Игра перезапущена. Нажимайте на кнопки, чтобы взаимодействовать!';
+  });
+  complimentBtn.addEventListener('click', () => {
+    initAudio(); if (locationMode === 'sleep100') return;
+    const pair = compliments[compIdx % compliments.length]; compIdx++;
+    setBubbles(pair[0], pair[1], 260); spawnHearts(480, 270, 6); addSympathy(12);
+    if (jeffStage === 0) setMusicMode('calm');
+  });
+  kissBtn.addEventListener('click', () => {
+    initAudio(); if (locationMode === 'sleep100') return;
+    benchActive = false; kissTimer = 190; setMusicMode('romantic');
+    setBubbles('Люблю тебя...', 'И я тебя безумно люблю...', 210);
+    spawnHearts(480, 250, 14); addSympathy(18);
+    hintText.textContent = 'Романтический момент! Шкала симпатии выросла.';
+  });
+  benchBtn.addEventListener('click', () => {
+    initAudio(); if (locationMode === 'sleep100') return;
+    if (locationMode !== 'garden') { locationMode = 'garden'; updateLocationButtons(); }
+    benchActive = !benchActive; kissTimer = 0;
+    if (benchActive) {
+      if (jeffVisited) {
+        setBubbles('Тот парень с ножом был очень странным...', 'Согласен, жуткий тип. Но я рядом, не бойся.', 340);
+      } else {
+        setBubbles('Какая сегодня тихая погода... А ты невероятно красив!', 'Спасибо, ты тоже выглядишь потрясающе в свете красных лун.', 340);
+      }
+      addSympathy(10); hintText.textContent = 'Персонажи присели на садовую лавочку.';
+    } else {
+      setBubbles('', ''); hintText.textContent = 'Персонажи встали с лавочки.';
+    }
+  });
+  jeffBtn.addEventListener('click', () => {
+    initAudio(); if (locationMode === 'sleep100') return;
+    benchActive = false; kissTimer = 0;
+    if (jeffStage === 0) {
+      jeffStage = 1; jeffVisited = true; setMusicMode('tense');
+      setBubbles('Кто это стоит там в тени? Какой-то подозрительный парень...', 'Не знаю, но держись поближе ко мне. Я слежу за ним.', 320);
+      jeffBubble = { text: '...', timer: 240 };
+      hintText.textContent = 'Джефф появился в стороне! Нажмите «Джефф» ещё раз.';
+    } else if (jeffStage === 1) {
+      jeffStage = 2; setMusicMode('tense'); playJeffChuckle();
+      jeffBubble = { text: 'Иди спать... хе-хе-хе...', timer: 300 };
+      setBubbles('Осторожно, у него нож!', 'Прячься за мою спину! Я его не подпущу!', 320);
+      addSympathy(15); hintText.textContent = 'Любимый спрятал персонажа за спину! Нажмите «Джефф» 3-й раз, чтобы он ушёл.';
+    } else {
+      jeffStage = 0; jeffBubble.timer = 0; setMusicMode('calm');
+      setBubbles('Фух, он ушёл... Спасибо, что защитил меня!', 'Я всегда буду тебя оберегать.', 260);
+      hintText.textContent = 'Джефф ушёл, спокойная музыка вернулась.';
+    }
+  });
+  locGardenBtn.addEventListener('click', () => {
+    initAudio(); locationMode = 'garden'; benchActive = false; roomLyingTogether = false;
+    updateLocationButtons(); if (jeffStage === 0) setMusicMode('calm');
+    hintText.textContent = 'Локация: Тёмный сад красных сакур.';
+  });
+  locStreetBtn.addEventListener('click', () => {
+    initAudio(); locationMode = 'street'; benchActive = false; roomLyingTogether = false;
+    updateLocationButtons(); if (jeffStage === 0) setMusicMode('calm');
+    setBubbles('Как здорово идти с тобой за ручку по ночному городу...', 'Я так сильно тебя люблю, никуда не отпущу.', 320);
+    addSympathy(8); hintText.textContent = 'Локация: Ночная улица. Герои идут за ручку мимо теней прохожих.';
+  });
+  locKitchenBtn.addEventListener('click', () => {
+    initAudio(); benchActive = false; jeffStage = 0; roomLyingTogether = false;
+    if (locationMode !== 'kitchen') { locationMode = 'kitchen'; kitchenStage = 1; }
+    else { kitchenStage = (kitchenStage % 3) + 1; }
+    updateLocationButtons(); setMusicMode('calm');
+    if (kitchenStage === 1) {
+      setBubbles('Сейчас я приготовлю тебе супер-ужин!', 'Стой, ты же совсем не умеешь готовить, давай лучше я!', 340);
+      hintText.textContent = 'Кухня (этап 1/3): Нажмите «Дома на кухне» ещё раз!';
+    } else if (kitchenStage === 2) {
+      setBubbles('ААА! ОНО ГОРИТ! ЧТО ДЕЛАТЬ?!', 'Спокойно, отойди, я уже тушу сковороду!', 340);
+      hintText.textContent = 'Кухня (этап 2/3): Пожар! Нажмите «Дома на кухне» 3-й раз!';
+    } else {
+      setBubbles('Как же вкусно пахнет, когда готовишь ты, Любимый!', 'Сиди спокойно на столе, скоро всё будет готово.', 340);
+      addSympathy(12); hintText.textContent = 'Кухня (этап 3/3): Любимый готовит, а красно-чёрный сидит на столе.';
+    }
+  });
+  locRoomBtn.addEventListener('click', () => {
+    initAudio(); locationMode = 'room'; benchActive = false; jeffStage = 0; roomLyingTogether = false;
+    updateLocationButtons(); setMusicMode('calm');
+    setBubbles('Почти прошёл уровень! Сейчас ещё минутку...', 'Как игра? Может, ляжешь ко мне?', 360);
+    hintText.textContent = 'Локация: В комнате. Появилась кнопка «Лечь рядом с любимым»!';
+  });
+  lieDownBtn.addEventListener('click', () => {
+    initAudio(); if (locationMode !== 'room') return;
+    roomLyingTogether = true; setMusicMode('romantic');
+    setBubbles('Иду к тебе! Рядом с тобой намного лучше любых игр.', 'Вот так, ложись рядом... Как же уютно.', 340);
+    spawnHearts(330, 320, 10); addSympathy(15);
+    hintText.textContent = 'Персонажи легли в ряд на кровать!';
+  });
+  function drawChar2(x, y, options = {}) {
+    const { scale = 1, walkPhase = 0, sitting = false, lying = false, flip = false, showLabel = true } = options;
+    ctx.save(); ctx.translate(x, y);
+    if (showLabel && !lying) {
+      ctx.save(); ctx.font = 'bold 14px "Segoe UI", sans-serif'; ctx.fillStyle = '#fda4af';
+      ctx.textAlign = 'center'; ctx.shadowColor = '#000'; ctx.shadowBlur = 6;
+      ctx.fillText('Любимый', 0, -172 * scale); ctx.restore();
+    }
+    if (lying) ctx.rotate(-Math.PI / 2);
+    ctx.scale(flip ? -scale : scale, scale);
+    ctx.translate(0, sitting || lying ? 0 : Math.sin(time * 0.06 + 1) * 3);
+
+    ctx.save(); ctx.translate(0, -80); ctx.rotate(-0.65);
+    ctx.fillStyle = '#18181b'; ctx.strokeStyle = '#52525b'; ctx.lineWidth = 2;
+    ctx.fillRect(-5, -58, 10, 115);
+    ctx.beginPath(); ctx.moveTo(-18, 22); ctx.lineTo(18, 22); ctx.lineTo(24, 52);
+    ctx.lineTo(0, 64); ctx.lineTo(-24, 52); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    if (!sitting) {
+      const legSwing = Math.sin(walkPhase) * 10;
+      ctx.strokeStyle = '#141418'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-11, -48); ctx.lineTo(-13 - legSwing, 0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(11, -48); ctx.lineTo(13 + legSwing, 0); ctx.stroke();
+    } else {
+      ctx.strokeStyle = '#141418'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-8, -34); ctx.lineTo(18, -34); ctx.lineTo(20, -4); ctx.stroke();
+    }
+
+    ctx.fillStyle = '#1c1b22'; ctx.strokeStyle = '#52525b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-23, -104); ctx.lineTo(23, -104);
+    ctx.lineTo(26, -44); ctx.lineTo(-26, -44); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#09090b'; ctx.fillRect(-26, -50, 52, 8);
+    ctx.fillStyle = '#d4d4d8';
+    for (let sx = -20; sx <= 20; sx += 10) {
+      ctx.beginPath(); ctx.moveTo(sx - 3, -50); ctx.lineTo(sx, -56); ctx.lineTo(sx + 3, -50); ctx.fill();
+    }
+
+    ctx.fillStyle = '#27272a'; ctx.beginPath();
+    ctx.arc(-24, -98, 11, 0, Math.PI * 2); ctx.arc(24, -98, 11, 0, Math.PI * 2); ctx.fill();
+
+    const armWave = Math.sin(walkPhase) * 8;
+    ctx.strokeStyle = '#1c1b22'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-22, -94); ctx.lineTo(-30, -56 + armWave * 0.4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(22, -94); ctx.lineTo(30, -56 - armWave * 0.4); ctx.stroke();
+
+    ctx.fillStyle = '#e5e0dc'; ctx.beginPath(); ctx.arc(0, -124, 20, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#18181b'; ctx.beginPath();
+    ctx.ellipse(-7, -123, 3, 4.2, 0, 0, Math.PI * 2); ctx.ellipse(7, -123, 3, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fda4af'; ctx.beginPath();
+    ctx.arc(-8, -124, 1.2, 0, Math.PI * 2); ctx.arc(6, -124, 1.2, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = '#09090b';
+    for (let dx = -22; dx <= 22; dx += 7) {
+      ctx.beginPath(); ctx.roundRect(dx - 3, -142, 6, 36 + Math.abs(dx) * 0.4, 3); ctx.fill();
+    }
+
+    ctx.fillStyle = '#111115'; ctx.strokeStyle = '#71717a'; ctx.lineWidth = 1.5;
+    const spikes = [
+      [-22, -134, -34, -152, -14, -142], [-10, -142, -14, -162, -2, -145],
+      [0, -144, 0, -166, 6, -144], [10, -142, 14, -162, 2, -145], [22, -134, 34, -152, 14, -142]
+    ];
+    spikes.forEach(s => {
+      ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.lineTo(s[4], s[5]);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  function drawJeff(x, y, attacking = false) {
+    ctx.save(); ctx.translate(x, y);
+    if (attacking) ctx.translate(Math.sin(time * 0.5) * 2.5, 0);
+    ctx.strokeStyle = '#09090b'; ctx.lineWidth = 11; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-10, -48); ctx.lineTo(-14, 0); ctx.moveTo(10, -48); ctx.lineTo(14, 0); ctx.stroke();
+
+    ctx.fillStyle = '#e4e4e7'; ctx.strokeStyle = '#71717a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-21, -100); ctx.lineTo(21, -100);
+    ctx.lineTo(24, -44); ctx.lineTo(-24, -44); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    ctx.strokeStyle = '#e4e4e7'; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(-20, -94); ctx.lineTo(attacking ? -44 : -26, attacking ? -82 : -55); ctx.stroke();
+
+    if (attacking) {
+      ctx.fillStyle = '#f4f4f5'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(-44, -82); ctx.lineTo(-76, -88); ctx.lineTo(-46, -75); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+
+    ctx.fillStyle = '#fafafa'; ctx.beginPath(); ctx.arc(0, -120, 19, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#09090b'; ctx.beginPath();
+    ctx.arc(-7, -123, 4.2, 0, Math.PI * 2); ctx.arc(7, -123, 4.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath();
+    ctx.arc(-7, -123, 1.5, 0, Math.PI * 2); ctx.arc(7, -123, 1.5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(0, -116, 12, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+
+    ctx.fillStyle = '#050507'; ctx.beginPath(); ctx.arc(0, -124, 21, Math.PI, 2 * Math.PI);
+    ctx.lineTo(23, -104); ctx.lineTo(15, -118); ctx.lineTo(-15, -118); ctx.lineTo(-23, -104); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function drawGardenBg() {
+    const grad = ctx.createLinearGradient(0, 0, 0, 540);
+    grad.addColorStop(0, '#07040d'); grad.addColorStop(0.6, '#18091c'); grad.addColorStop(1, '#120714');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 960, 540);
+
+    ctx.save(); ctx.fillStyle = '#be123c'; ctx.shadowColor = '#f43f5e'; ctx.shadowBlur = 45;
+    ctx.beginPath(); ctx.arc(780, 115, 58, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+    const trees = new Array(135, 340, 620, 860);
+    trees.forEach(tx => {
+      ctx.fillStyle = '#0d0710'; ctx.fillRect(tx - 16, 220, 32, 250);
+      const clusters = [[tx - 55, 200, 65], [tx + 55, 205, 62], [tx, 165, 78], [tx - 35, 235, 50], [tx + 38, 230, 52]];
+      clusters.forEach(([cx, cy, cr]) => {
+        ctx.fillStyle = '#7f1d1d'; ctx.beginPath(); ctx.arc(cx, cy, cr, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#be123c'; ctx.beginPath(); ctx.arc(cx - 8, cy - 6, cr * 0.72, 0, Math.PI * 2); ctx.fill();
+      });
+    });
+
+    ctx.fillStyle = '#0b0610'; ctx.fillRect(0, 455, 960, 85);
+    if (benchActive) {
+      ctx.fillStyle = '#29151c'; ctx.strokeStyle = '#5c2638'; ctx.lineWidth = 2;
+      ctx.fillRect(620, 385, 175, 12); ctx.strokeRect(620, 385, 175, 12);
+      ctx.fillRect(615, 418, 185, 10); ctx.strokeRect(615, 418, 185, 10);
+      ctx.fillRect(630, 428, 10, 32); ctx.fillRect(775, 428, 10, 32);
+    }
+
+    petals.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.rot += p.vrot;
+      if (p.y > 540) { p.y = -10; p.x = Math.random() * 960; }
+      if (p.x < -10) p.x = 970;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  function drawStreetBg() {
+    const grad = ctx.createLinearGradient(0, 0, 0, 540);
+    grad.addColorStop(0, '#05060f'); grad.addColorStop(1, '#111326');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 960, 540);
+
+    const scroll = (time * 1.6) % 320;
+    for (let i = -1; i < 4; i++) {
+      const bx = i * 320 - scroll;
+      ctx.fillStyle = '#0b0d1a'; ctx.fillRect(bx + 15, 110, 130, 350); ctx.fillRect(bx + 165, 160, 140, 300);
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.16)';
+      ctx.fillRect(bx + 35, 140, 18, 24); ctx.fillRect(bx + 85, 190, 18, 24); ctx.fillRect(bx + 190, 200, 18, 24);
+      const lx = bx + 155;
+      ctx.fillStyle = '#27272a'; ctx.fillRect(lx - 3, 210, 6, 250);
+      const glow = ctx.createRadialGradient(lx, 210, 4, lx, 210, 95);
+      glow.addColorStop(0, 'rgba(254, 240, 138, 0.45)'); glow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(lx, 210, 95, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.fillStyle = '#090a12'; ctx.fillRect(0, 455, 960, 85);
+    if (jeffStage === 0) {
+      passersby.forEach(p => {
+        p.x += p.speed;
+        if (p.speed < 0 && p.x < -80) p.x = 1040;
+        if (p.speed > 0 && p.x > 1040) p.x = -80;
+        ctx.save(); ctx.translate(p.x, 458);
+        ctx.fillStyle = 'rgba(4, 5, 12, 0.78)'; ctx.beginPath();
+        ctx.arc(0, -135, 16, 0, Math.PI * 2); ctx.roundRect(-18, -116, 36, 72, 10); ctx.fill();
+        const step = Math.sin(time * 0.12) * 8;
+        ctx.strokeStyle = 'rgba(4, 5, 12, 0.78)'; ctx.lineWidth = 9;
+        ctx.beginPath(); ctx.moveTo(-8, -46); ctx.lineTo(-8 + step, 0);
+        ctx.moveTo(8, -46); ctx.lineTo(8 - step, 0); ctx.stroke(); ctx.restore();
+      });
+    }
+  }
+
+  function drawKitchenBg() {
+    ctx.fillStyle = '#18111c'; ctx.fillRect(0, 0, 960, 540);
+    ctx.fillStyle = '#24192b'; ctx.fillRect(0, 0, 960, 455);
+    ctx.fillStyle = '#090d1f'; ctx.fillRect(110, 95, 160, 135);
+    ctx.strokeStyle = '#4c3559'; ctx.lineWidth = 5; ctx.strokeRect(110, 95, 160, 135);
+
+    ctx.fillStyle = '#2e2236'; ctx.fillRect(260, 345, 250, 115);
+    ctx.strokeStyle = '#523b61'; ctx.strokeRect(260, 345, 250, 115);
+    ctx.fillStyle = '#18181b'; ctx.fillRect(340, 336, 65, 10); ctx.fillRect(405, 339, 32, 5);
+
+    if (kitchenStage === 2) {
+      for (let i = 0; i < 6; i++) {
+        const fx = 350 + i * 10 + Math.sin(time * 0.3 + i) * 4;
+        const fh = 35 + Math.sin(time * 0.4 + i) * 18;
+        ctx.fillStyle = i % 2 === 0 ? '#ef4444' : '#f59e0b';
+        ctx.beginPath(); ctx.arc(fx, 332 - fh * 0.4, fh * 0.45, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    ctx.fillStyle = '#3b232e';
+    ctx.fillRect(650, 355, 190, 14); ctx.fillRect(670, 369, 14, 91); ctx.fillRect(805, 369, 14, 91);
+    ctx.fillStyle = '#110b14'; ctx.fillRect(0, 455, 960, 85);
+  }
+
+  function drawRoomBg(isSleepEnding = false) {
+    ctx.fillStyle = '#140e21'; ctx.fillRect(0, 0, 960, 540);
+    ctx.save(); ctx.fillStyle = '#060919'; ctx.fillRect(520, 65, 350, 210);
+    const buildings = [[540, 140, 45, 135], [595, 105, 55, 170], [660, 155, 42, 120], [712, 95, 50, 180], [772, 130, 48, 145], [826, 150, 36, 125]];
+    buildings.forEach(([bx, by, bw, bh]) => {
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(bx, by, bw, bh); ctx.fillStyle = '#fde047';
+      for (let wy = by + 12; wy < 260; wy += 22) {
+        ctx.fillRect(bx + 8, wy, 6, 8); ctx.fillRect(bx + bw - 14, wy + 6, 6, 8);
+      }
+    });
+    ctx.strokeStyle = '#3b2754'; ctx.lineWidth = 6; ctx.strokeRect(520, 65, 350, 210); ctx.restore();
+
+    const posters = [
+      { x: 65, y: 75, w: 85, h: 115, bg: '#7f1d1d', title: 'CRIMSON MOON' },
+      { x: 170, y: 90, w: 80, h: 105, bg: '#1e1b4b', title: 'NIGHT BLADE' },
+      { x: 270, y: 70, w: 90, h: 120, bg: '#3b0764', title: 'SAKURA SOUL' }
+    ];
+    posters.forEach(p => {
+      ctx.fillStyle = p.bg; ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2; ctx.strokeRect(p.x, p.y, p.w, p.h);
+      ctx.fillStyle = '#fda4af'; ctx.beginPath(); ctx.arc(p.x + p.w / 2, p.y + 45, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(p.title, p.x + p.w / 2, p.y + p.h - 12);
+    });
+
+    ctx.fillStyle = '#2e1636'; ctx.fillRect(90, 355, 360, 105);
+    ctx.fillStyle = '#4c1d57'; ctx.beginPath(); ctx.roundRect(95, 340, 350, 52, 12); ctx.fill();
+    ctx.fillStyle = '#f1f5f9'; ctx.beginPath();
+    ctx.roundRect(110, 326, 75, 22, 8); ctx.roundRect(195, 326, 75, 22, 8); ctx.fill();
+
+    if (!isSleepEnding) {
+      ctx.fillStyle = '#271c36'; ctx.fillRect(620, 355, 220, 14);
+      ctx.fillRect(635, 369, 12, 91); ctx.fillRect(815, 369, 12, 91);
+      ctx.fillStyle = '#09090b'; ctx.fillRect(720, 275, 95, 62);
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(726, 281, 83, 50);
+      ctx.fillStyle = '#27272a'; ctx.fillRect(760, 337, 14, 18);
+    }
+    ctx.fillStyle = '#0d0917'; ctx.fillRect(0, 455, 960, 85);
+  }
+
+  function render() {
+    time++; ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (locationMode === 'garden') drawGardenBg();
+    else if (locationMode === 'street') drawStreetBg();
+    else if (locationMode === 'kitchen') drawKitchenBg();
+    else if (locationMode === 'room') drawRoomBg(false);
+    else if (locationMode === 'sleep100') drawRoomBg(true);
+
+    let c1 = { x: 430, y: 455, sitting: false, lying: false, flip: false, walk: 0, panic: false };
+    let c2 = { x: 525, y: 455, sitting: false, lying: false, flip: false, walk: 0, label: true };
+
+    if (locationMode === 'sleep100' || (locationMode === 'room' && roomLyingTogether)) {
+      c1 = { x: 245, y: 342, sitting: false, lying: true, flip: false, walk: 0, panic: false };
+      c2 = { x: 245, y: 382, sitting: false, lying: true, flip: false, walk: 0, label: false };
+    } else if (locationMode === 'room') {
+      c2 = { x: 280, y: 385, sitting: true, lying: false, flip: false, walk: 0, label: true };
+      c1 = { x: 675, y: 425, sitting: true, lying: false, flip: false, walk: 0, panic: false };
+    } else if (locationMode === 'kitchen') {
+      if (kitchenStage === 1) {
+        c1 = { x: 375, y: 455, sitting: false, lying: false, flip: false, walk: 0, panic: false };
+        c2 = { x: 475, y: 455, sitting: false, lying: false, flip: true, walk: 0, label: true };
+      } else if (kitchenStage === 2) {
+        c1 = { x: 540 + Math.sin(time * 0.25) * 45, y: 455, sitting: false, lying: false, flip: Math.cos(time * 0.25) < 0, walk: time * 0.35, panic: true };
+        c2 = { x: 385, y: 455, sitting: false, lying: false, flip: true, walk: 0, label: true };
+      } else {
+        c2 = { x: 385, y: 455, sitting: false, lying: false, flip: true, walk: 0, label: true };
+        c1 = { x: 745, y: 388, sitting: true, lying: false, flip: true, walk: 0, panic: false };
+      }
+    } else if (benchActive && locationMode === 'garden') {
+      c1 = { x: 665, y: 448, sitting: true, lying: false, flip: false, walk: 0, panic: false };
+      c2 = { x: 740, y: 448, sitting: true, lying: false, flip: true, walk: 0, label: true };
+    } else if (jeffStage === 2) {
+      c1 = { x: 390, y: 455, sitting: false, lying: false, flip: false, walk: 0, panic: false };
+      c2 = { x: 455, y: 455, sitting: false, lying: false, flip: false, walk: 0, label: true };
+    } else if (kissTimer > 0) {
+      kissTimer--;
+      c1 = { x: 458, y: 455, sitting: false, lying: false, flip: false, walk: 0, panic: false };
+      c2 = { x: 502, y: 455, sitting: false, lying: false, flip: true, walk: 0, label: true };
+    } else if (locationMode === 'street') {
+      c1 = { x: 435, y: 455, sitting: false, lying: false, flip: false, walk: time * 0.14, panic: false };
+      c2 = { x: 515, y: 455, sitting: false, lying: false, flip: false, walk: time * 0.14 + Math.PI, label: true };
+    }
+
+    drawChar1(c1.x, c1.y, { sitting: c1.sitting, lying: c1.lying, flip: c1.flip, walkPhase: c1.walk, panic: c1.panic });
+    drawChar2(c2.x, c2.y, { sitting: c2.sitting, lying: c2.lying, flip: c2.flip, walkPhase: c2.walk, showLabel: c2.label });
+
+    if (locationMode === 'street' && jeffStage === 0) {
+      ctx.strokeStyle = '#fda4af'; ctx.lineWidth = 4;
+ctx.beginPath(); ctx.moveTo(c1.x + 24, c1.y - 56); ctx.lineTo(c2.x - 24, c2.y - 56); ctx.stroke();
+}
+if (jeffStage === 1) drawJeff(760, 455, false);
+else if (jeffStage === 2) drawJeff(575, 455, true);
+if (locationMode === 'sleep100' || (locationMode === 'room' && roomLyingTogether)) {
+ctx.fillStyle = '#c4b5fd'; ctx.font = 'bold 18px sans-serif';
+const zOff = (time * 0.5) % 40;
+ctx.globalAlpha = 1 - zOff / 40; ctx.fillText('Zzz...', 185, 295 - zOff); ctx.globalAlpha = 1;
+}
+floatingHearts.forEach((h, idx) => {
+h.x += h.vx; h.y += h.vy; h.alpha -= 0.012;
+if (h.alpha <= 0) { floatingHearts.splice(idx, 1); return; }
+ctx.save(); ctx.globalAlpha = h.alpha; ctx.fillStyle = '#fb7185';
+ctx.font = ${Math.round(h.size)}px sans-serif; ctx.fillText('❤️', h.x, h.y); ctx.restore();
+});
+if (bubble1.timer > 0) {
+bubble1.timer--;
+const b1Y = c1.lying ? c1.y - 65 : (c1.sitting ? c1.y - 165 : c1.y - 180);
+drawWrappedBubble(bubble1.text, c1.x - 35, b1Y, 240, '#f43f5e');
+}
+if (bubble2.timer > 0) {
+bubble2.timer--;
+const b2Y = c2.lying ? c2.y - 50 : (c2.sitting ? c2.y - 175 : c2.y - 195);
+drawWrappedBubble(bubble2.text, c2.x + 45, b2Y, 240, '#c084fc');
+}
+if (jeffBubble.timer > 0 && jeffStage > 0) {
+jeffBubble.timer--;
+drawWrappedBubble(jeffBubble.text, jeffStage === 1 ? 760 : 575, 285, 210, '#ef4444');
+}
+requestAnimationFrame(render);
+}
+render();
+})();
