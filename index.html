@@ -676,26 +676,29 @@ const zOff = (time * 0.5) % 40;
 ctx.globalAlpha = 1 - zOff / 40; ctx.fillText('Zzz...', 185, 295 - zOff); ctx.globalAlpha = 1;
 }
 floatingHearts.forEach((h, idx) => {
-h.x += h.vx; h.y += h.vy; h.alpha -= 0.012;
-if (h.alpha <= 0) { floatingHearts.splice(idx, 1); return; }
-ctx.save(); ctx.globalAlpha = h.alpha; ctx.fillStyle = '#fb7185';
-ctx.font = ${Math.round(h.size)}px sans-serif; ctx.fillText('❤️', h.x, h.y); ctx.restore();
+  h.x += h.vx; h.y += h.vy; h.alpha -= 0.012;
+  if (h.alpha <= 0) { floatingHearts.splice(idx, 1); return; }
+  ctx.save(); ctx.globalAlpha = h.alpha; ctx.fillStyle = '#fb7185';
+  ctx.font = `${Math.round(h.size)}px sans-serif`; ctx.fillText('❤️', h.x, h.y); ctx.restore();
 });
 if (bubble1.timer > 0) {
-bubble1.timer--;
-const b1Y = c1.lying ? c1.y - 65 : (c1.sitting ? c1.y - 165 : c1.y - 180);
-drawWrappedBubble(bubble1.text, c1.x - 35, b1Y, 240, '#f43f5e');
+  bubble1.timer--;
+  const b1Y = c1.lying ? c1.y - 65 : (c1.sitting ? c1.y - 165 : c1.y - 180);
+  drawWrappedBubble(bubble1.text, c1.x - 35, b1Y, 240, '#f43f5e');
 }
 if (bubble2.timer > 0) {
-bubble2.timer--;
-const b2Y = c2.lying ? c2.y - 50 : (c2.sitting ? c2.y - 175 : c2.y - 195);
-drawWrappedBubble(bubble2.text, c2.x + 45, b2Y, 240, '#c084fc');
+  bubble2.timer--;
+  const b2Y = c2.lying ? c2.y - 50 : (c2.sitting ? c2.y - 175 : c2.y - 195);
+  drawWrappedBubble(bubble2.text, c2.x + 45, b2Y, 240, '#c084fc');
 }
 if (jeffBubble.timer > 0 && jeffStage > 0) {
-jeffBubble.timer--;
-drawWrappedBubble(jeffBubble.text, jeffStage === 1 ? 760 : 575, 285, 210, '#ef4444');
+  jeffBubble.timer--;
+  drawWrappedBubble(jeffBubble.text, jeffStage === 1 ? 760 : 575, 285, 210, '#ef4444');
 }
 requestAnimationFrame(render);
 }
 render();
 })();
+</script>
+</body>
+</html>
